@@ -1,0 +1,794 @@
+#+title: Config
+
+* Table of Contents :toc:
+- [[#doom-settings][Doom Settings]]
+  - [[#settings][Settings]]
+  - [[#themes][Themes]]
+  - [[#fonts][Fonts]]
+- [[#autocomplete-and-code-info][Autocomplete and code info]]
+  - [[#eglot--kind-icons-corfu][Eglot + Kind icons (Corfu)]]
+  - [[#cape][Cape]]
+  - [[#company][Company]]
+  - [[#eldoc][Eldoc]]
+- [[#dired][Dired]]
+  - [[#dired-icon][Dired icon]]
+  - [[#dired-keybinds][Dired keybinds]]
+- [[#debug][Debug]]
+  - [[#dap-mode][dap-mode]]
+  - [[#dape][dape]]
+- [[#modeline][Modeline]]
+  - [[#disable-evil-mode-icon-and-set-color-background][Disable evil mode icon and set color background]]
+  - [[#vim-mode-module-style-like-in-lazyvim][Vim mode module style like in Lazyvim]]
+  - [[#vim-module-color][Vim module color]]
+  - [[#auto-change-evil-mode-color-when-change-theme][Auto change evil mode color when change theme]]
+  - [[#modeline-modules-position-like-in-lazyvim][Modeline modules position like in Lazyvim]]
+  - [[#modeline-default-line-is-main][Modeline default line is main]]
+  - [[#disable-lsp-signature-info-under-modeline][Disable lsp signature info under modeline]]
+- [[#lsp][LSP]]
+  - [[#settings-1][Settings]]
+  - [[#sort-function-variables-etc-in-position-in-file-order][Sort function, variables, etc in position in file order]]
+- [[#keybinds][Keybinds]]
+  - [[#debuger][Debuger]]
+  - [[#markdown-binds][Markdown binds]]
+- [[#org][Org]]
+- [[#obsidian][Obsidian]]
+  - [[#obsidian-keybinds][Obsidian keybinds]]
+  - [[#obsidian-notes-search-through-rg][Obsidian notes search through rg]]
+- [[#other-packages][Other packages]]
+  - [[#reverse-im][reverse-im]]
+  - [[#project-x][project-x]]
+  - [[#projectile][projectile]]
+  - [[#ghostel][ghostel]]
+- [[#spell-checking][Spell checking]]
+
+* Doom Settings
+
+** Settings
+#+begin_src emacs-lisp
+; open emacs in fullscreen
+(add-to-list 'default-frame-alist '(fullscreen . maximized))
+
+; add cargo/bin in emacs PATH
+(add-to-list 'exec-path (expand-file-name "~/.cargo/bin"))
+(setenv "PATH" (concat (expand-file-name "~/.cargo/bin") ":" (getenv "PATH")))
+
+;; This determines the style of line numbers in effect. If set to `nil', line
+;; numbers are disabled. For relative line numbers, set this to `relative'.
+; line-number type
+(setq display-line-numbers-type 'relative)
+
+; Making deleted files moving go to trash can instead permanent deleted 
+(setq delete-by-moving-to-trash t
+      trash-directory "~/.local/share/Trash/files")
+
+; Line wrapping
+(setq-default truncate-lines nil)
+(add-hook 'prog-mode-hook #'+word-wrap-mode)
+(add-hook 'text-mode-hook #'+word-wrap-mode)
+
+; Disable asking popup when close emacs 
+(setq confirm-kill-emacs nil)
+
+; Remember and restore last cursor position in file 
+(save-place-mode 1)
+
+; rainbow-mode disable color transforation on the line with cursor
+(add-hook! 'rainbow-mode-hook
+    (hl-line-mode (if rainbow-mode -1 +1)))
+
+; enable rainbow-mode everywhere
+(add-hook 'prog-mode-hook #'rainbow-mode)
+(add-hook 'text-mode-hook #'rainbow-mode)
+(add-hook 'conf-mode-hook #'rainbow-mode)
+
+; Reduce delay when open which-key menu (Space)
+(setq which-key-idle-delay 0.2
+      which-key-idle-secondary-delay 0.05)
+#+end_src
+
+*** Popup settings for rustic
+
+Параметри пояснення:
+- :size 0.4 — 40% висоти екрана (підберіть під себе)
+- :select nil — фокус лишається у вашому коді, не перескакує автоматично в output-вікно (можна поставити t, якщо хочете одразу бачити фокус там)
+- :quit t — можна закрити через q чи клік поза вікном
+- :ttl nil — не вбивати буфер автоматично (зберігає історію запусків)
+  
+#+begin_src emacs-lisp
+;; (after! rustic
+;;   (set-popup-rule! "^\\*cargo-run\\*"
+;;     :side 'bottom
+;;     :size 0.4
+;;     :select nil
+;;     :quit t
+;;     :ttl nil))
+
+(after! rustic
+  (set-popup-rule! "^\\*\\(cargo\\|rustic\\)"
+    :side 'bottom
+    :size 0.4
+    :select nil
+    :quit t
+    :ttl nil))
+#+end_src
+
+** Themes
+#+begin_src emacs-lisp
+(setq doom-theme 'doom-one)
+
+                                        ; Line-number color
+(custom-set-faces!
+  '(line-number :foreground "#5c6370")
+  '(line-number-current-line :foreground "#e5c07b" :weight bold))
+#+end_src
+
+*** Markdown style
+
+Стиль для спеціальних символів md, типу `, *, _ і тд.
+#+begin_src emacs-lisp
+                                        ; Markdown special symbols color (`,*,_)
+;; (custom-set-faces!
+;;   '(markdown-markup-face :foreground "#EBCB8B"))
+
+#+end_src
+
+Стиль для лапок блоку кода (```)
+#+begin_src emacs-lisp
+(defface +markdown-fence-face
+  '((t :foreground "#EBCB8B"))
+  "Face for markdown code fence delimiters (```).")
+
+(after! markdown-mode
+  (font-lock-add-keywords
+   'markdown-mode
+   '(("^\\s-*\\(```+\\)" 1 '+markdown-fence-face prepend))
+   'append))
+
+(after! gfm-mode
+  (font-lock-add-keywords
+   'gfm-mode
+   '(("^\\s-*\\(```+\\)" 1 '+markdown-fence-face prepend))
+   'append))
+#+end_src
+
+*** Org mode style
+#+begin_src emacs-lisp
+(custom-set-faces!
+  '(org-block-begin-line :foreground "#7a8590" :slant italic)
+  '(org-block-end-line :foreground "#7a8590" :slant italic))
+#+end_src
+
+** Fonts
+
+#+begin_src emacs-lisp
+(setq doom-font (font-spec :family "JetBrainsMono Nerd Font Mono" :size 22)
+      doom-variable-pitch-font (font-spec :family "JetBrainsMono Nerd Font Mono" :size 22))
+(setq doom-symbol-font (font-spec :family "JetBrainsMono Nerd Font Mono"))
+
+                                        ; enable bold and italic in doom themes
+(after! doom-theme
+  (setq doom-themes-enable-bold t
+        doom-themes-enable-italic t))
+
+(custom-set-faces!
+                                        ;italic comments
+  '(font-lock-comment-face :slant italic)
+
+                                        ; Comments color
+  '(font-lock-comment-face :foreground "#7a8590" :slant italic)
+  
+                                        ; italic keywords like func, if, for, etc
+  '(font-lock-keyword-face :slant italic)
+  )
+#+end_src
+
+*** Markdown header style
+#+begin_src emacs-lisp
+(custom-set-faces!
+  '(markdown-header-delimiter-face :foreground "#616161" :height 0.9)
+  '(markdown-header-face-1 :height 1.8 :foreground "#A3BE8C" :weight extra-bold :inherit markdown-header-face)
+  '(markdown-header-face-2 :height 1.4 :foreground "#EBCB8B" :weight extra-bold :inherit markdown-header-face)
+  '(markdown-header-face-3 :height 1.2 :foreground "#D08770" :weight extra-bold :inherit markdown-header-face)
+  '(markdown-header-face-4 :height 1.15 :foreground "#BF616A" :weight bold :inherit markdown-header-face)
+  '(markdown-header-face-5 :height 1.1 :foreground "#b48ead" :weight bold :inherit markdown-header-face)
+  '(markdown-header-face-6 :height 1.05 :foreground "#5e81ac" :weight semi-bold :inherit markdown-header-face))
+
+#+end_src
+
+* Autocomplete and code info
+
+** Eglot + Kind icons (Corfu)
+#+begin_src emacs-lisp
+;; (use-package eglot
+;;   :ensure nil
+;;   :functions (eglot-ensure)
+;;   :commands (eglot)
+;;   :hook (prog-mode . eglot-ensure)
+;;   :config
+;;   (set-face-attribute 'eglot-highlight-symbol-face nil
+;;                       :foreground "#ffd700"
+;;                       :underline t)
+;;   )
+
+;; (use-package kind-icon
+;;   :after corfu
+;;   :config
+;;   (add-to-list 'corfu-margin-formatters #'kind-icon-margin-formatter))
+
+;; fix overly large icons (https://github.com/jdtsmith/kind-icon/issues/22)
+;; (setq kind-icon-default-style
+;;       '(:padding -1 :stroke 0 :margin 0 :radius 0 :height 0.4 :scale 1))
+#+end_src
+
+** Cape
+#+begin_src emacs-lisp
+(use-package cape
+  :defer 1
+  :config
+  ;; (add-hook 'completion-at-point-functions #'cape-dabbrev 20) ; words from buffer
+  ;; (add-hook 'completion-at-point-functions #'cape-file 20)
+  (add-to-list 'completion-at-point-functions #'cape-dabbrev t)
+  (add-to-list 'completion-at-point-functions #'cape-file t)
+  )
+#+end_src
+
+** Company
+
+*** Dictionary autocomplete
+#+begin_src emacs-lisp
+;; (setq ispell-program-name "hunspell")
+;; (setq ispell-dictionary "uk_UA")
+
+;; (after! company
+;;   ;; (setq company-ispell-dictionary (expand-file-name "~/.emacs.d/dict/combined.dic"))  ; шлях до словника, перевірте реальний
+;;   (setq company-ispell-dictionary (expand-file-name "/usr/share/hunspell/uk_UA.dic"))  ; шлях до словника, перевірте реальний
+;;   (add-to-list 'company-backends 'company-ispell))
+#+end_src
+
+*** Company quickhelp
+#+begin_src emacs-lisp
+;; (use-package! company-quickhelp
+;;   :after company
+;;   :config
+;;   (company-quickhelp-mode 1)
+;;   (setq company-quickhelp-delay 0.3))
+#+end_src
+
+*** Settings
+#+begin_src emacs-lisp
+(after! company
+  (setq company-selection-wrap-around t
+        ;; company-format-margin-function #'company-vscode-dark-icons-margin
+        company-tooltip-minimum-width 30
+        company-tooltip-maximum-width 60
+        company-tooltip-align-annotations t
+        company-require-match nil
+        company-idle-delay 0
+        )
+  )
+#+end_src
+
+Keybinds (vim-motions + disable enter)
+#+begin_src emacs-lisp
+  (map! :map company-active-map
+        ;; "C-j" #'company-select-next
+        ;; "C-k" #'company-select-previous
+        ;; "C-h" #'company-show-doc-buffer     ; показати повну документацію
+        ;; "TAB" #'company-complete-selection
+        ;; "<tab>" #'company-complete-selection
+        ;; "RET" nil                            ; не підтверджувати по Enter (лише Tab)
+        ;; "<return>" nil
+)
+#+end_src
+
+** Eldoc
+#+begin_src emacs-lisp
+;; ; disable eldoc
+;; (global-eldoc-mode -1)
+
+                                        ; Limit eldoc line to 1
+(setq eldoc-echo-area-use-multiline-p nil)
+#+end_src
+
+*** Eldo keybinds
+#+begin_src emacs-lisp
+                                        ; toggle eldoc
+(map! :leader
+      :desc "Toggle eldoc" "t e" #'eldoc-mode)
+#+end_src
+
+* Dired
+** Dired icon
+#+begin_src emacs-lisp
+                                        ; Icons for dired
+(use-package nerd-icons-dired
+  :hook
+  (dired-mode . nerd-icons-dired-mode))
+#+end_src
+
+** Dired keybinds
+#+begin_src emacs-lisp
+                                        ; Dired keybinds
+(map! :leader
+      (:prefix ("D" . "dired")
+       :desc "Open dired" "d" #'dired
+       :desc "Dired jump to current" "j" #'dired-jump
+       :desc "Wdired (writable dired mode)" "w" #'wdired-change-to-wdired-mode)
+      ;; (:after dired
+      ;;  :map dired-mode-map
+      ;;  :desc "Peep-dired image previews" "d p" #'dired-preview
+      ;;  :desc "Dired view file" "d v" #'dired-view-file)
+      )
+#+end_src
+
+* Debug
+** dap-mode
+#+begin_src emacs-lisp
+;; (use-package! dap-mode
+;;   :after lsp-mode
+;;   :config
+;;   (dap-ui-mode 1)
+;;   (dap-ui-controls-mode 1)
+;;   ;; (require 'dap-go)  ; для Go, судячи з вашого стеку
+;;   (require 'dap-lldb)   ; якщо потрібен C/C++/Rust через LLDB
+;;   (require 'dap-gdb-lldb)
+;;   (require 'dap-gdb)
+;;   )
+#+end_src
+
+** dape
+#+begin_src emacs-lisp
+(use-package! repeat
+  :config
+  (repeat-mode))
+#+end_src
+* Modeline
+** Disable evil mode icon and set color background
+#+begin_src emacs-lisp
+(after! doom-modeline
+  (setq doom-modeline-modal-icon nil)
+#+end_src
+
+** Vim mode module style like in Lazyvim
+#+begin_src emacs-lisp
+                                        ; Vim mode visual style like in lazyvim
+(after! evil
+  (setq evil-normal-state-tag   " NORMAL "
+        evil-insert-state-tag   " INSERT "
+        evil-visual-state-tag   " VISUAL "
+        evil-visual-block-tag   " V-BLOCK "
+        evil-motion-state-tag   " MOTION "
+        evil-replace-state-tag  " REPLACE "
+        evil-operator-state-tag " OPERATOR "
+        evil-emacs-state-tag    " EMACS "))
+
+                                        ; Short variant
+;; (after! evil
+;;   (setq evil-normal-state-tag   " N "
+;;         evil-insert-state-tag   " I "
+;;         evil-visual-state-tag   " V "
+;;         evil-motion-state-tag   " M "
+;;         evil-replace-state-tag  " R "
+;;         evil-operator-state-tag " O "
+;;         evil-emacs-state-tag    " E "))
+
+
+#+end_src
+
+** Vim module color
+#+begin_src emacs-lisp
+  ;; (custom-set-faces!
+  ;;   ;; '(doom-modeline-evil-normal-state :background "#a6e22e" :foreground "#000000" :weight bold)
+  ;;   '(doom-modeline-evil-normal-state :background "#96bc64" :foreground "#000000" :weight bold)
+  ;;   ;; '(doom-modeline-evil-insert-state :background "#66d9ef" :foreground "#000000" :weight bold)
+  ;;   '(doom-modeline-evil-insert-state :background "#4b9cd3" :foreground "#000000" :weight bold)
+  ;;   ;; '(doom-modeline-evil-visual-state :background "#fd971f" :foreground "#000000" :weight bold)
+  ;;   '(doom-modeline-evil-visual-state :background "#9d64b2" :foreground "#000000" :weight bold)
+  ;;   '(doom-modeline-evil-replace-state :background "#f92672" :foreground "#000000" :weight bold)
+  ;;   '(doom-modeline-evil-motion-state :background "#ae81ff" :foreground "#000000" :weight bold))
+  )
+#+end_src
+
+** Auto change evil mode color when change theme
+#+begin_src emacs-lisp
+(defun +update-modal-state-colors ()
+  (custom-set-faces!
+    `(doom-modeline-evil-normal-state :background ,(doom-color 'green) :foreground ,(doom-color 'bg) :weight bold)
+    `(doom-modeline-evil-insert-state :background ,(doom-color 'blue) :foreground ,(doom-color 'bg) :weight bold)
+    `(doom-modeline-evil-visual-state :background ,(doom-color 'orange) :foreground ,(doom-color 'bg) :weight bold)
+    `(doom-modeline-evil-replace-state :background ,(doom-color 'red) :foreground ,(doom-color 'bg) :weight bold)
+    `(doom-modeline-evil-operator-state :background ,(doom-color 'green) :foreground ,(doom-color 'bg) :weight bold)
+    `(doom-modeline-evil-motion-state :background ,(doom-color 'magenta) :foreground ,(doom-color 'bg) :weight bold)))
+
+(add-hook 'doom-load-theme-hook #'+update-modal-state-colors)
+(+update-modal-state-colors)
+#+end_src
+
+** Modeline modules position like in Lazyvim
+#+begin_src emacs-lisp
+(after! (doom-modeline flycheck)
+  (doom-modeline-def-modeline 'main
+    '(workspace-name window-number modals matches vcs buffer-info remote-host selection-info parrot)
+    '(buffer-position word-count objed-state misc-info persp-name grip irc mu4e gnus github debug repl lsp minor-modes input-method indent-info buffer-encoding major-mode process check))
+#+end_src
+
+** Modeline default line is main
+#+begin_src emacs-lisp
+  (add-hook 'doom-modeline-mode-hook
+            (lambda () (doom-modeline-set-modeline 'main 'default))))
+#+end_src
+
+** Disable lsp signature info under modeline
+#+begin_src emacs-lisp
+(after! lsp-mode
+  (setq lsp-signature-auto-activate nil))
+#+end_src
+
+
+* LSP
+** Settings
+#+begin_src emacs-lisp
+(after! lsp-mode
+  (setq lsp-auto-guess-root t         ; автоматично визначати корінь проєкту, без запитань
+        lsp-keep-workspace-alive nil  ; закривати сервер, коли жоден буфер його не використовує
+        lsp-inlay-hint-enable t       ; показувати тип змінної в змінних без ручного вказання типу 
+        lsp-semantic-tokens-enable t  ; увімкнути нормальну підсвітку коду
+        lsp-semantic-tokens-honor-refresh-requests t
+  ))
+#+end_src
+
+*** rust settings
+#+begin_src emacs-lisp
+(after! lsp-mode
+  (setq lsp-rust-analyzer-cargo-watch-command "clippy"))
+
+;; (after! lsp-rust
+;;   (setq lsp-rust-analyzer-display-lifetime-elision-hints-enable "always"
+;;   ))
+#+end_src
+
+** Sort function, variables, etc in position in file order
+#+begin_src emacs-lisp
+(after! lsp-mode
+  (setq lsp-imenu-sort-methods '(position)))
+#+end_src
+
+* Keybinds
+
+Move between buffers like in Lazyvim
+#+begin_src emacs-lisp
+;; (map! :n "H" #'previous-buffer
+;;       :n "L" #'next-buffer)
+(map! :n "H" #'centaur-tabs-backward
+      :n "L" #'centaur-tabs-forward)
+#+end_src
+
+Save file with Ctrl+s
+#+begin_src emacs-lisp
+(map! :n "C-s" #'save-buffer
+      :i "C-s" #'save-buffer
+      :v "C-s" #'save-buffer)
+#+end_src
+
+Toggle vterm like in lazyvim
+#+begin_src emacs-lisp
+(use-package! vterm-toggle
+  :defer t
+  :init
+  (map! :n "C-/" #'vterm-toggle
+        :i "C-/" #'vterm-toggle
+        :v "C-/" #'vterm-toggle)
+  :config
+  (setq vterm-toggle-fullscreen-p nil)
+  (set-popup-rule! "^*vterm"
+    :side 'bottom
+    :size 0.6        
+    :select t
+    :quit nil
+    :ttl 0))
+#+end_src
+
+Toggle ghostel like in lazyvim
+#+begin_src emacs-lisp
+;; (defun +ghostel-toggle ()
+;;   "Toggle a popup Ghostel window."
+;;   (interactive)
+;;   (let ((buf (seq-find (lambda (b) (string-match-p "^\\*ghostel" (buffer-name b)))
+;;                         (buffer-list))))
+;;     (if (and buf (get-buffer-window buf))
+;;         (delete-window (get-buffer-window buf))
+;;       (if buf
+;;           (pop-to-buffer buf)
+;;         (ghostel)))))
+
+;; (map! :n "C-/" #'+ghostel-toggle
+;;       :i "C-/" #'+ghostel-toggle
+;;       :v "C-/" #'+ghostel-toggle)
+#+end_src
+
+Paste with ctrl+shift+v
+#+begin_src emacs-lisp
+(map! :n "C-S-v" #'evil-paste-after
+      :i "C-S-v" #'clipboard-yank)
+#+end_src
+
+Move line with alt+j/k or alt+up/dowm
+#+begin_src emacs-lisp
+(use-package! drag-stuff
+  :defer t
+  :init
+  (map! :n "M-j" #'drag-stuff-down
+        :n "M-k" #'drag-stuff-up
+        :v "M-j" #'drag-stuff-down
+        :v "M-k" #'drag-stuff-up
+        :n "M-<down>" #'drag-stuff-down
+        :n "M-<up>"   #'drag-stuff-up
+        :v "M-<down>" #'drag-stuff-down
+        :v "M-<up>"   #'drag-stuff-up))
+#+end_src
+
+Open lsp file symbols (func, vars, etc) like in lazyvim
+#+begin_src emacs-lisp
+(map! :leader
+      :desc "LSP document symbols" "s s" #'consult-lsp-file-symbols)
+#+end_src
+
+Open file explorer panel like in lazyvim
+#+begin_src emacs-lisp
+(map! :leader
+      :desc "treemacs" "e" #'+treemacs/toggle)
+#+end_src
+
+Color preview
+#+begin_src emacs-lisp
+(map! :leader
+      :desc "rainbow-mode (color preview)" "t r" #'rainbow-mode)
+#+end_src
+
+Open minimap
+#+begin_src emacs-lisp
+(map! :leader
+      :desc "minimap" "t m" #'minimap-mode)
+(setq minimap-window-location 'right)
+(setq demap-minimap-window-width 15)
+#+end_src
+
+Avy (like flash (jump to symbol) plugin in Lazyvim)
+#+begin_src emacs-lisp
+(after! evil-snipe
+  (evil-snipe-mode -1))
+(after! evil-snipe
+  (evil-define-key 'normal evil-snipe-local-mode-map
+    "s" #'avy-goto-char-timer
+    "S" #'avy-goto-char-2)
+  (evil-define-key 'visual evil-snipe-local-mode-map
+    "s" #'avy-goto-char-timer
+    "S" #'avy-goto-char-2))
+;; (evil-define-key 'normal 'global "s" #'avy-goto-char-timer)
+;; (evil-define-key 'normal 'global "S" #'avy-goto-char-2)
+;; (evil-define-key 'visual 'global "s" #'avy-goto-char-timer)
+;; (evil-define-key 'visual 'global "S" #'avy-goto-char-2)
+
+;; (map! :n "s" #'evil-avy-goto-char-2) ; або будь-яку іншу дію на S, якщо хочете лишити snipe для іншої клавіші
+;; (map! :n "s" #'avy-goto-char-2) ; або будь-яку іншуsдію на S, якщо хочете лишити snipe для іншої клавіші
+
+(map! :n "s" #'avy-goto-char-timer)
+;; (map! :n "s" #'avy-goto-char-timer
+;;       :n "S" #'evil-avy-goto-char-2) ; або будь-яку іншу дію на S, якщо хочете лишити snipe для іншої клавіші
+
+#+end_src
+
+** Debuger
+*** Dape
+#+begin_src emacs-lisp
+(map! :map dape-map
+      :leader
+      :prefix ("d" . "debug")
+      ;; basics
+      :desc "dape start"         "d" #'dape
+      :desc "dape next"          "n" #'dape-next
+      :desc "dape pause"         "p" #'dape-pause
+      :desc "dape restart"       "r" #'dape-restart
+      :desc "dape step in"       "i" #'dape-step-in
+      :desc "dape step out"      "o" #'dape-step-out
+      :desc "dape continue"      "c" #'dape-continue
+      :desc "dape kill"          "k" #'dape-kill
+      :desc "dape watch"         "w" #'dape-watch-dwim
+
+      :prefix ("db" . "Breakpoint")
+      :desc "dape breakpoint toggle"      "b" #'dape-breakpoint-toggle
+      :desc "dape breakpoint remove all"  "r" #'dape-breakpoint-remove-all
+      :desc "dape breakpoint hit count"   "h" #'dape-breakpoint-hits
+      :desc "dape breakpoint log message" "l" #'dape-breakpoint-log)
+#+end_src
+
+*** dap-mode
+#+begin_src emacs-lisp
+;; (map! :map dap-mode-map
+;;       :leader
+;;       :prefix ("d" . "dap")
+;;       ;; basics
+;;       :desc "dap next"          "n" #'dap-next
+;;       :desc "dap step in"       "i" #'dap-step-in
+;;       :desc "dap step out"      "o" #'dap-step-out
+;;       :desc "dap continue"      "c" #'dap-continue
+;;       :desc "dap hydra"         "h" #'dap-hydra
+;;       :desc "dap debug restart" "r" #'dap-debug-restart
+;;       :desc "dap debug"         "d" #'dap-debug
+
+;;       ;; debug
+;;       :prefix ("dd" . "Debug")
+;;       :desc "dap debug recent"  "r" #'dap-debug-recent
+;;       :desc "dap debug last"    "l" #'dap-debug-last
+
+;;       ;; eval
+;;       :prefix ("de" . "Eval")
+;;       :desc "eval"                "e" #'dap-eval
+;;       :desc "eval region"         "r" #'dap-eval-region
+;;       :desc "eval thing at point" "s" #'dap-eval-thing-at-point
+;;       :desc "add expression"      "a" #'dap-ui-expressions-add
+;;       :desc "remove expression"   "d" #'dap-ui-expressions-remove
+
+;;       :prefix ("db" . "Breakpoint")
+;;       :desc "dap breakpoint toggle"      "b" #'dap-breakpoint-toggle
+;;       :desc "dap breakpoint condition"   "c" #'dap-breakpoint-condition
+;;       :desc "dap breakpoint hit count"   "h" #'dap-breakpoint-hit-condition
+;;       :desc "dap breakpoint log message" "l" #'dap-breakpoint-log-message)
+#+end_src
+
+** Markdown binds
+#+begin_src emacs-lisp
+(after! markdown-mode
+  (map! :map markdown-mode-map
+        :desc "Bold text" :n "C-b" #'markdown-insert-bold
+        :desc "Bold text" :i "C-b" #'markdown-insert-bold
+        :desc "Bold text" :v "C-b" #'markdown-insert-bold
+        ;; :desc "Italic text" :n "C-с С-i" #'markdown-insert-italic
+        ;; :desc "Italic text" :v "C-i" #'markdown-insert-italic
+        :desc "Italic text" :i "C-i" #'markdown-insert-italic))
+#+end_src
+
+* Org
+#+begin_src emacs-lisp
+(setq org-directory "~/org/")
+(setq org-modern-table-vertical 1)
+(setq org-modern-table t)
+#+end_src
+
+* Obsidian
+#+begin_src emacs-lisp
+(use-package! obsidian
+  :defer t
+  :init
+  (setq obsidian-directory "~/Obsidian")
+  :config
+  ;; (obsidian-backlinks-mode t)
+  (global-obsidian-mode t))
+#+end_src
+
+** Obsidian keybinds
+#+begin_src emacs-lisp
+(map! :leader
+      (:prefix ("O" . "obsidian")
+       :desc "Obsidian jump to note" "f" #'obsidian-jump
+       :desc "Obsidian search" "S" #'obsidian-search
+       :desc "Obsidian search (rg)" "s" #'obsidian-search-notes
+       :desc "Obsidian follow link" "l" #'obsidian-follow-link-at-point
+       :desc "Obsidian backlinks" "B" #'obsidian-backlink-jump
+       :desc "Obsidian backlinks (rg)" "b" #'obsidian-search-backlinks
+       :desc "Obsidian backlinks panel" "p" #'obsidian-toggle-backlinks-panel
+       :desc "Obsidian new note" "c" #'obsidian-capture
+       :desc "Obsidian insert link" "i l" #'obsidian-insert-link
+       :desc "Obsidian insert tag" "i t" #'obsidian-insert-tag
+       :desc "Obsidian insert wikilink" "i t" #'obsidian-insert-wikilink
+       :desc "Obsidian tags" "t" #'obsidian-find-tag))
+#+end_src
+
+** Obsidian notes search through rg
+#+begin_src emacs-lisp
+(defcustom obsidian-notes-directory "~/Obsidian"
+  "Directory containing Obsidian notes for ripgrep search."
+  :type 'directory
+  :group 'obsidian)
+
+(defun obsidian-search-notes ()
+  "Рекурсивний пошук точного збігу слів виключно в .md файлах."
+  (interactive)
+  (require 'consult)
+  (let ((notes-dir (expand-file-name obsidian-notes-directory)))
+    (if (file-directory-p notes-dir)
+        ;; Модифікуємо список аргументів для ripgrep локально всередині let
+        (let ((consult-ripgrep-args (concat consult-ripgrep-args " -t md -w")))
+          (consult-ripgrep notes-dir))
+      (user-error "Директорія %s не існує!" notes-dir))))
+#+end_src
+
+*** Backlinks search
+#+begin_src emacs-lisp
+(defun obsidian-search-backlinks ()
+  "Знайти всі нотатки, що посилаються на поточний файл через [[wikilink]]."
+  (interactive)
+  (require 'consult)
+  (unless buffer-file-name
+    (user-error "Поточний буфер не пов'язаний з файлом"))
+  (let* ((notes-dir (expand-file-name obsidian-notes-directory))
+         (note-name (file-name-base buffer-file-name))
+         (pattern (concat "\\[\\[" (regexp-quote note-name) "\\]\\]")))
+    (if (file-directory-p notes-dir)
+        (let ((consult-ripgrep-args (concat consult-ripgrep-args " -t md")))
+          (consult-ripgrep notes-dir pattern))
+      (user-error "Директорія %s не існує!" notes-dir))))
+#+end_src
+
+* Other packages
+** reverse-im
+Дозволяє користуватися стандартними біндами на українській розкладці
+#+begin_src emacs-lisp
+(use-package! reverse-im
+  :custom
+  (reverse-im-input-methods '("ukrainian-computer"))
+  :config
+  (reverse-im-mode t))
+#+end_src
+
+** project-x
+#+begin_src emacs-lisp
+;; (use-package! project-x
+;;   :after project
+;;   :config
+;;   (setq project-x-local-identifier '(".project" ".git")
+;;         project-x-auto-save-delay 5)
+;;   (project-x-mode 1))
+
+;; (after! (projectile project-x)
+;;   (add-hook 'projectile-after-switch-project-hook #'project-x-window-state-load)
+;;   (advice-add 'projectile-switch-project :before
+;;               (lambda (&rest _) (project-x-window-state-save))))
+#+end_src
+
+** projectile
+#+begin_src emacs-lisp
+;; (after! projectile
+;;   (projectile-session-mode +1)
+;;   (setq projectile-session-autosave t))
+#+end_src
+
+#+begin_src emacs-lisp
+;; (use-package perspective
+;;   :ensure t
+;;   :init
+;;   (persp-mode 1))
+
+;; (use-package projectile
+;;   :ensure t
+;;   :config
+;; (setq projectile-switch-project-action 'projectile-persp-switch-project))
+#+end_src
+
+** ghostel
+#+begin_src emacs-lisp
+;; (after! ghostel
+;;   (set-popup-rule! "^\\*ghostel"
+;;     :side 'bottom
+;;     :size 0.3
+;;     :select t
+;;     :quit nil
+;;     :ttl 0))
+#+end_src
+
+* Spell checking
+#+begin_src emacs-lisp
+;; (after! spell
+;;   (setq ispell-dictionary "uk_UA,en_US")
+;;   (ispell-set-spellchecker-params)
+;;   (ispell-hunspell-add-multi-dict "uk_UA,en_US"))
+#+end_src
+
+
+
+
+
+
+
+
+
